@@ -1,0 +1,26 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENV: production
+      DATA_DIR: /app/data
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      # To use the Mongo document store instead of JSON files, uncomment:
+      # DOC_STORE_BACKEND: mongo
+      # MONGO_URI: mongodb://mongo:27017
+    volumes:
+      - doctrace-data:/app/data
+    # depends_on: [mongo]   # only needed with DOC_STORE_BACKEND=mongo
+
+  # Optional NoSQL store — the default JSON store needs no service.
+  # mongo:
+  #   image: mongo:7
+  #   ports: ["27017:27017"]
+  #   volumes: [mongo-data:/data/db]
+
+volumes:
+  doctrace-data:
+  # mongo-data:
