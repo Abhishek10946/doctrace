@@ -105,7 +105,8 @@ class Settings(BaseSettings):
         always honoured verbatim.
         """
         if self.database_url == "sqlite:///data/doctrace.db":
-            return f"sqlite:///{self.data_dir / 'doctrace.db'}"
+            # as_posix() keeps the URL canonical on Windows (no backslashes).
+            return f"sqlite:///{(self.data_dir / 'doctrace.db').as_posix()}"
         return self.database_url
 
     @property

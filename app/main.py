@@ -68,13 +68,27 @@ def create_app() -> FastAPI:
     @app.exception_handler(Exception)
     async def unhandled_handler(_: Request, exc: Exception) -> JSONResponse:
         logger.exception("Unhandled error: %s", exc)
+        detail = None
+        if settings.app_env.lower() != "production":
+            # Surface the real cause outside production so failures are
+            # debuggable from the client (the full traceback is in the logs).
+            import traceback
+
+            frames = traceback.extract_tb(exc.__traceback__)
+            app_frames = [f for f in frames if "doctrace" in f.filename.replace("\\", "/")
+                          or f"{__package__ or 'app'}" in f.filename] or frames
+            last = app_frames[-1] if app_frames else None
+            detail = {
+                "exception": f"{type(exc).__name__}: {exc}",
+                "at": f"{last.filename}:{last.lineno} in {last.name}" if last else None,
+            }
         return JSONResponse(
             status_code=500,
             content={
                 "error": {
                     "code": "internal_error",
                     "message": "An unexpected error occurred.",
-                    "detail": None,
+                    "detail": detail,
                 }
             },
         )

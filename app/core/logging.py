@@ -36,6 +36,26 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(payload, ensure_ascii=False)
 
 
+def _safe_stdout():
+    """Make stdout tolerant of unencodable characters, without wrapping it.
+
+    Windows consoles often default to cp1252; logging a line containing an
+    em-dash or ± (both appear in the CT-200 manual) would otherwise raise
+    UnicodeEncodeError inside the handler. ``reconfigure`` mutates the
+    existing stream in place — constructing a new TextIOWrapper here would
+    take ownership of the buffer and close it on GC, breaking pytest's
+    capture and any other stdout consumer.
+    """
+    stream = sys.stdout
+    reconfigure = getattr(stream, "reconfigure", None)
+    if reconfigure is not None:
+        try:
+            reconfigure(errors="replace")
+        except (ValueError, OSError):  # pragma: no cover - exotic streams
+            pass
+    return stream
+
+
 def configure_logging(level: str = "INFO", json_output: bool = False) -> None:
     """Configure the application logger hierarchy.
 
@@ -43,7 +63,7 @@ def configure_logging(level: str = "INFO", json_output: bool = False) -> None:
         level: Root level name, e.g. ``"INFO"`` or ``"DEBUG"``.
         json_output: When ``True`` emit one JSON object per line.
     """
-    handler = logging.StreamHandler(sys.stdout)
+    handler = logging.StreamHandler(_safe_stdout())
     if json_output:
         handler.setFormatter(JsonFormatter())
     else:

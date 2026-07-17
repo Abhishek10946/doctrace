@@ -51,6 +51,33 @@ make run                                  # uvicorn on :8000
 
 Open http://localhost:8000/docs for the interactive API.
 
+### Windows quick start
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1          # if blocked: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+pip install -r requirements.txt
+copy .env.example .env
+python -m uvicorn app.main:app --reload --port 8000    # note: python -m uvicorn
+```
+
+Then either click through http://localhost:8000/docs, or (in a second
+terminal, with PowerShell 7) run `pwsh .\scripts\demo_flow.ps1`.
+
+### Troubleshooting
+
+- **Something 500s?** Run the self-check first: `python -m scripts.doctor`.
+  It verifies imports, data directories, SQLite, the document store
+  (including unicode round-trips), and a real parse of the sample PDF —
+  the first `[FAIL]` line is the actual problem.
+- Outside production (`APP_ENV` ≠ production), 500 responses include the
+  exception class, message, and failing file:line in `error.detail`, and
+  the full traceback prints in the uvicorn terminal.
+- `uvicorn app.main:app` erroring on Windows with "unexpected extra
+  argument"? Use `python -m uvicorn app.main:app ...` instead.
+
+
+
 ### Run the whole flow end-to-end
 
 With the server running:
